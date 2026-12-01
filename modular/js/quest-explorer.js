@@ -132,9 +132,10 @@ export function renderScan() {
       : `<div class="qx-note">${ready ? 'All scannable mods are read.' : 'Nothing to scan.'}</div>`;
   }
 
-  if (itemCount) {
-    html += `<button id="qx-export-btn" class="btn-primary w-full" ${ui.exporting ? 'disabled' : ''}>${escapeHtml(ui.exporting ? ui.exportProgress : `Download ${itemCount.toLocaleString()} items ZIP`)}</button>`;
-  }
+  $('btn-export-quest-items').disabled = ui.exporting;
+  $('btn-export-quest-items-label').textContent = ui.exporting
+    ? ui.exportProgress
+    : itemCount ? `Download ${itemCount.toLocaleString()} Items ZIP` : 'Download Items ZIP';
 
   if (total > 0) {
     html += `<details class="qx-details"><summary>${ready}/${total} mods read${failed ? `, ${failed} failed` : ''}</summary>
@@ -193,7 +194,7 @@ async function exportItems() {
 
   const entries = db.getAllItems();
   if (!entries.length) {
-    toast('There are no fetched items to export.', { type: 'error' });
+    toast('No fetched items to export. Scan your mods from the Quest Items panel first.', { type: 'error' });
     return;
   }
 
@@ -312,8 +313,8 @@ export function initExplorer(hooks) {
   $('qx-scan').addEventListener('click', e => {
     if (e.target.closest('#qx-cancel')) ui.abort?.abort();
     else if (e.target.closest('#qx-scan-btn')) startScan();
-    else if (e.target.closest('#qx-export-btn')) exportItems();
   });
+  $('btn-export-quest-items').addEventListener('click', exportItems);
 
   db.onRegistryChange(() => { renderControls(); renderList(); renderScan(); });
   db.onScanStatus(renderScan);
