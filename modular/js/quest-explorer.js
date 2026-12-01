@@ -19,7 +19,9 @@ const ui = {
   shown: PAGE,
   scanning: false,
   abort: null,
-  progress: null
+  progress: null,
+  exporting: false,
+  exportProgress: ''
 };
 
 let addToQuest = () => ({ message: '' });
@@ -111,6 +113,7 @@ export function renderScan() {
   const total = info.rows.length;
   const ready = info.rows.filter(r => r.state === 'ready').length;
   const failed = info.rows.filter(r => r.state === 'failed').length;
+  const itemCount = db.getAllItems().length;
 
   let html;
   if (ui.scanning) {
@@ -127,6 +130,10 @@ export function renderScan() {
     html = total === 0
       ? `<div class="qx-note">Add mods to your pack to browse their items here.</div>`
       : `<div class="qx-note">${ready ? 'All scannable mods are read.' : 'Nothing to scan.'}</div>`;
+  }
+
+  if (itemCount) {
+    html += `<button id="qx-export-btn" class="btn-primary w-full" ${ui.exporting ? 'disabled' : ''}>${escapeHtml(ui.exporting ? ui.exportProgress : `Download ${itemCount.toLocaleString()} items ZIP`)}</button>`;
   }
 
   if (total > 0) {
@@ -175,6 +182,74 @@ async function startScan() {
   const failed = db.describePack().rows.filter(r => r.state === 'failed').length;
   if (failed) toast(`${failed} mod${failed === 1 ? '' : 's'} couldn't be read. Open "mods read" below for details.`, { type: 'error' });
   else if (!cancelled) toast('Finished reading mods.', { duration: 2500 });
+}
+
+async function exportItems() {
+  if (ui.exporting) return;
+  if (!window.JSZip || !window.saveAs) {
+    toast('Export libraries failed to load.', { type: 'error' });
+    return;
+  }
+
+  const entries = db.getAllItems();
+  if (!entries.length) {
+    toast('There are no fetched items to export.', { type: 'error' });
+    return;
+  }
+
+  const langByNamespace = new Map();
+  for (const entry of entries) {
+    let lang = langByNamespace.get(entry.ns);
+    if (!lang) langByNamespace.set(entry.ns, lang = Object.create(null));
+    lang[`item.${entry.ns}.${entry.id}`] = entry.name;
+  }
+
+  ui.exporting = true;
+  ui.exportProgress = `Preparing ${entries.length.toLocaleString()} items…`;
+  renderScan();
+  try {
+    const zip = new JSZip();
+    for (const [ns, lang] of langByNamespace) {
+      zip.file(`assets/${ns}/lang/en_us.json`, JSON.stringify(lang, null, 2));
+    }
+
+    let next = 0, completed = 0, missingTextures = 0;
+    async function worker() {
+      while (next < entries.length) {
+        const entry = entries[next++];
+        let texture = null;
+        try {
+          texture = await db.fetchItemTexture(entry);
+        } catch { /* Report unavailable textures after the archive is built. */ }
+        if (texture) zip.file(texture.path, texture.bytes);
+        else missingTextures++;
+        completed++;
+        if (completed % 20 === 0 || completed === entries.length) {
+          ui.exportProgress = `Fetching textures… ${completed}/${entries.length}`;
+          renderScan();
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(4, entries.length) }, worker));
+
+    ui.exportProgress = 'Creating ZIP…';
+    renderScan();
+    const blob = await zip.generateAsync({ type: 'blob' }, progress => {
+      ui.exportProgress = `Creating ZIP… ${Math.round(progress.percent)}%`;
+      renderScan();
+    });
+    window.saveAs(blob, 'quest-items.zip');
+    toast(`Exported ${entries.length.toLocaleString()} items${missingTextures ? `; ${missingTextures.toLocaleString()} texture${missingTextures === 1 ? '' : 's'} unavailable` : ''}.`, {
+      duration: 6000,
+      ...(missingTextures ? { type: 'error' } : {})
+    });
+  } catch (err) {
+    toast(`Couldn't export items: ${err.message}`, { type: 'error' });
+  } finally {
+    ui.exporting = false;
+    ui.exportProgress = '';
+    renderScan();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -237,6 +312,7 @@ export function initExplorer(hooks) {
   $('qx-scan').addEventListener('click', e => {
     if (e.target.closest('#qx-cancel')) ui.abort?.abort();
     else if (e.target.closest('#qx-scan-btn')) startScan();
+    else if (e.target.closest('#qx-export-btn')) exportItems();
   });
 
   db.onRegistryChange(() => { renderControls(); renderList(); renderScan(); });

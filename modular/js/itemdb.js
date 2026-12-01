@@ -83,8 +83,8 @@ export const onScanStatus = fn => { statusListeners.add(fn); return () => status
 const notify = () => registryListeners.forEach(fn => fn());
 const notifyStatus = () => statusListeners.forEach(fn => fn());
 
-function makeEntry(kind, ns, id, name, iconUrl, vanilla) {
-  return { kind, ns, id, key: `${ns}:${id}`, name, hay: `${name} ${id} ${ns}`.toLowerCase(), sort: name.toLowerCase(), iconUrl, vanilla };
+function makeEntry(kind, ns, id, name, iconUrl, vanilla, texturePath = null) {
+  return { kind, ns, id, key: `${ns}:${id}`, name, hay: `${name} ${id} ${ns}`.toLowerCase(), sort: name.toLowerCase(), iconUrl, vanilla, texturePath };
 }
 
 function addNamespace(reg, ns, label, kind) {
@@ -112,7 +112,7 @@ function ingestScan(reg, record, title) {
   for (const [ns, { items, entities }] of entries) {
     const label = ns === primary && title ? title : prettifyId(ns);
     for (const it of items) {
-      const entry = makeEntry('item', ns, it.id, it.name, urlFor(it.icon), false);
+      const entry = makeEntry('item', ns, it.id, it.name, urlFor(it.icon), false, it.icon ? `assets/${it.icon}` : null);
       if (reg.items.has(entry.key)) continue; // first mod to define an id wins
       reg.items.set(entry.key, entry);
       addNamespace(reg, ns, label, 'item');
@@ -380,6 +380,27 @@ function vanillaIconUrls(entry) {
   // Block items usually reuse a block texture, often under a suffixed name.
   return [`item/${entry.id}`, `block/${entry.id}`, `block/${entry.id}_front`, `block/${entry.id}_side`, `block/${entry.id}_top`]
     .map(p => `${base}/${p}.png`);
+}
+
+/** Returns the currently loaded items and their fetched PNG icon bytes for ZIP export. */
+export const getAllItems = () => [...registry.items.values()];
+
+export async function fetchItemTexture(entry) {
+  const urls = entry.vanilla ? vanillaIconUrls(entry) : entry.iconUrl ? [entry.iconUrl] : [];
+  let fetchError = null;
+  for (const url of urls) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) {
+        const path = entry.texturePath ?? url.slice(url.indexOf('/assets/') + 1);
+        return { path, bytes: new Uint8Array(await response.arrayBuffer()) };
+      }
+    } catch (err) {
+      fetchError = err;
+    }
+  }
+  if (fetchError) throw fetchError;
+  return null;
 }
 
 /** HTML for an item's icon. Safe to put in innerHTML. Missing textures degrade to a blank tile (see installIconFallback). */
