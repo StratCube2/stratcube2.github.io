@@ -227,7 +227,7 @@ function bindImportButtons() {
 }
 
 function bindExportButtons() {
-  document.querySelectorAll('.btn-export:not(#btn-export-quests)').forEach(btn => {
+  document.querySelectorAll('.btn-export:not(#btn-export-quests):not(#btn-export-quest-items)').forEach(btn => {
     btn.addEventListener('click', exportMrPack);
   });
   

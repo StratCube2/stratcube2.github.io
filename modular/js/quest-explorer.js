@@ -132,10 +132,14 @@ export function renderScan() {
       : `<div class="qx-note">${ready ? 'All scannable mods are read.' : 'Nothing to scan.'}</div>`;
   }
 
-  $('btn-export-quest-items').disabled = ui.exporting;
-  $('btn-export-quest-items-label').textContent = ui.exporting
+  const exportButton = $('btn-export-quest-items');
+  exportButton.disabled = ui.exporting;
+  exportButton.title = ui.exporting
     ? ui.exportProgress
-    : itemCount ? `Download ${itemCount.toLocaleString()} Items ZIP` : 'Download Items ZIP';
+    : itemCount
+      ? `Download ${itemCount.toLocaleString()} item names and textures as a ZIP`
+      : 'Download quest item names and textures as a ZIP';
+  $('btn-export-quest-items-label').textContent = ui.exporting ? 'Working…' : 'Items ZIP';
 
   if (total > 0) {
     html += `<details class="qx-details"><summary>${ready}/${total} mods read${failed ? `, ${failed} failed` : ''}</summary>
