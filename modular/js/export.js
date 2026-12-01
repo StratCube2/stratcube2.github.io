@@ -27,18 +27,14 @@ export async function exportMrPack() {
   if ((datapack.usesPaxi || hasDatapackFiles) && !hasPaxi() &&
       !confirm('Your datapacks and resource packs are loaded by Paxi, which is not in this pack. Without it they will not load in game.\n\nExport anyway?')) return;
 
-  const exportButtons = document.querySelectorAll('.btn-export:not(#btn-export-quests)');
+  const exportButton = document.getElementById('btn-export-right');
   const resetButtons = () => {
-    exportButtons.forEach(btn => {
-      btn.textContent = "Export as .mrpack";
-      btn.disabled = false;
-    });
+    exportButton.textContent = "Export as .mrpack";
+    exportButton.disabled = false;
   };
 
-  exportButtons.forEach(btn => {
-    btn.textContent = "Generating...";
-    btn.disabled = true;
-  });
+  exportButton.textContent = "Generating...";
+  exportButton.disabled = true;
 
   try {
     const zip = new JSZip();

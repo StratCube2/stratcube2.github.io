@@ -227,9 +227,7 @@ function bindImportButtons() {
 }
 
 function bindExportButtons() {
-  document.querySelectorAll('.btn-export:not(#btn-export-quests)').forEach(btn => {
-    btn.addEventListener('click', exportMrPack);
-  });
+  $('btn-export-right').addEventListener('click', exportMrPack);
   
   const exportQuestsBtn = document.getElementById('btn-export-quests');
   if (exportQuestsBtn) {
