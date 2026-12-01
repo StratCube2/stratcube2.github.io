@@ -1,6 +1,6 @@
 // Quest explorer: the "Quest Items" sidebar. Browse and search every item and mob from vanilla
 // and from the mods in the pack (read from their jars, see itemdb.js), then add them to quests.
-import { questState, onStateChange } from './state.js';
+import { state, questState, onStateChange } from './state.js';
 import { escapeHtml, debounce } from './utils.js';
 import * as db from './itemdb.js';
 import { toast } from './ui.js';
@@ -19,9 +19,7 @@ const ui = {
   shown: PAGE,
   scanning: false,
   abort: null,
-  progress: null,
-  exporting: false,
-  exportProgress: ''
+  progress: null
 };
 
 let addToQuest = () => ({ message: '' });
@@ -133,13 +131,9 @@ export function renderScan() {
   }
 
   const exportButton = $('btn-export-quest-items');
-  exportButton.disabled = ui.exporting;
-  exportButton.title = ui.exporting
-    ? ui.exportProgress
-    : itemCount
-      ? `Download ${itemCount.toLocaleString()} item names and textures as a ZIP`
-      : 'Download quest item names and textures as a ZIP';
-  $('btn-export-quest-items-label').textContent = ui.exporting ? 'Working…' : 'Items ZIP';
+  exportButton.title = itemCount
+    ? `Download ${itemCount.toLocaleString()} quest items as JSON`
+    : 'Download quest item data as JSON';
 
   if (total > 0) {
     html += `<details class="qx-details"><summary>${ready}/${total} mods read${failed ? `, ${failed} failed` : ''}</summary>
@@ -189,10 +183,9 @@ async function startScan() {
   else if (!cancelled) toast('Finished reading mods.', { duration: 2500 });
 }
 
-async function exportItems() {
-  if (ui.exporting) return;
-  if (!window.JSZip || !window.saveAs) {
-    toast('Export libraries failed to load.', { type: 'error' });
+function exportItems() {
+  if (!window.saveAs) {
+    toast('Download library failed to load.', { type: 'error' });
     return;
   }
 
@@ -202,58 +195,27 @@ async function exportItems() {
     return;
   }
 
-  const langByNamespace = new Map();
-  for (const entry of entries) {
-    let lang = langByNamespace.get(entry.ns);
-    if (!lang) langByNamespace.set(entry.ns, lang = Object.create(null));
-    lang[`item.${entry.ns}.${entry.id}`] = entry.name;
-  }
-
-  ui.exporting = true;
-  ui.exportProgress = `Preparing ${entries.length.toLocaleString()} items…`;
-  renderScan();
   try {
-    const zip = new JSZip();
-    for (const [ns, lang] of langByNamespace) {
-      zip.file(`assets/${ns}/lang/en_us.json`, JSON.stringify(lang, null, 2));
-    }
-
-    let next = 0, completed = 0, missingTextures = 0;
-    async function worker() {
-      while (next < entries.length) {
-        const entry = entries[next++];
-        let texture = null;
-        try {
-          texture = await db.fetchItemTexture(entry);
-        } catch { /* Report unavailable textures after the archive is built. */ }
-        if (texture) zip.file(texture.path, texture.bytes);
-        else missingTextures++;
-        completed++;
-        if (completed % 20 === 0 || completed === entries.length) {
-          ui.exportProgress = `Fetching textures… ${completed}/${entries.length}`;
-          renderScan();
-        }
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(4, entries.length) }, worker));
-
-    ui.exportProgress = 'Creating ZIP…';
-    renderScan();
-    const blob = await zip.generateAsync({ type: 'blob' }, progress => {
-      ui.exportProgress = `Creating ZIP… ${Math.round(progress.percent)}%`;
-      renderScan();
-    });
-    window.saveAs(blob, 'quest-items.zip');
-    toast(`Exported ${entries.length.toLocaleString()} items${missingTextures ? `; ${missingTextures.toLocaleString()} texture${missingTextures === 1 ? '' : 's'} unavailable` : ''}.`, {
-      duration: 6000,
-      ...(missingTextures ? { type: 'error' } : {})
-    });
+    const namespaceNames = new Map(db.listNamespaces().map(({ ns, label }) => [ns, label]));
+    const data = {
+      formatVersion: 1,
+      pack: { name: state.name, minecraftVersion: state.mcVersion },
+      exportedAt: new Date().toISOString(),
+      itemCount: entries.length,
+      items: entries.map(entry => ({
+        id: entry.key,
+        itemId: entry.id,
+        name: entry.name,
+        modName: namespaceNames.get(entry.ns) ?? entry.ns,
+        namespace: entry.ns,
+        isVanilla: entry.vanilla,
+        ...(entry.texturePath ? { texturePath: entry.texturePath } : {})
+      }))
+    };
+    window.saveAs(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'quest-items.json');
+    toast(`Exported ${entries.length.toLocaleString()} items to JSON.`, { duration: 5000 });
   } catch (err) {
-    toast(`Couldn't export items: ${err.message}`, { type: 'error' });
-  } finally {
-    ui.exporting = false;
-    ui.exportProgress = '';
-    renderScan();
+    toast(`Couldn't export item data: ${err.message}`, { type: 'error' });
   }
 }
 

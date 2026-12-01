@@ -270,7 +270,6 @@
             <button id="btn-import-quests" class="btn-export" style="padding:4px 8px; width:auto; border-radius:4px;"><i class="ico" data-icon="upload"></i> Import Quests</button>
             <input type="file" id="quests-input" accept=".zip,.mrpack,.snbt" multiple class="hidden">
             <button id="btn-export-quests" class="btn-export" style="padding:4px 8px; width:auto; border-radius:4px;"><i class="ico" data-icon="download"></i> Export Quests</button>
-            <button id="btn-export-quest-items" class="btn-export" title="Download quest item names and textures as a ZIP" aria-label="Download quest item ZIP" style="padding:4px 8px; width:auto; border-radius:4px;"><i class="ico" data-icon="download"></i> <span id="btn-export-quest-items-label">Items ZIP</span></button>
           </div>
           
           <div id="quest-canvas-container">
@@ -297,6 +296,11 @@
               </svg>
               <div id="quest-nodes" style="position:absolute; top:0; left:0; width:100%; height:100%; z-index:2;"></div>
             </div>
+          </div>
+          <div class="quest-items-export-bar">
+            <button id="btn-export-quest-items" class="quest-items-export-btn" type="button" title="Download quest item data as JSON" aria-label="Download quest item data as JSON">
+              <i class="ico" data-icon="download"></i>
+            </button>
           </div>
         </div>
       </div>

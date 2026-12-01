@@ -382,26 +382,8 @@ function vanillaIconUrls(entry) {
     .map(p => `${base}/${p}.png`);
 }
 
-/** Returns the currently loaded items and their fetched PNG icon bytes for ZIP export. */
+/** Returns the currently loaded item entries. */
 export const getAllItems = () => [...registry.items.values()];
-
-export async function fetchItemTexture(entry) {
-  const urls = entry.vanilla ? vanillaIconUrls(entry) : entry.iconUrl ? [entry.iconUrl] : [];
-  let fetchError = null;
-  for (const url of urls) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) {
-        const path = entry.texturePath ?? url.slice(url.indexOf('/assets/') + 1);
-        return { path, bytes: new Uint8Array(await response.arrayBuffer()) };
-      }
-    } catch (err) {
-      fetchError = err;
-    }
-  }
-  if (fetchError) throw fetchError;
-  return null;
-}
 
 /** HTML for an item's icon. Safe to put in innerHTML. Missing textures degrade to a blank tile (see installIconFallback). */
 export function iconHtml(entry, size = 24) {

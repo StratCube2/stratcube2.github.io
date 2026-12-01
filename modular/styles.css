@@ -452,7 +452,13 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus { border-colo
 .dp-preview pre { max-height: 300px; overflow: auto; background: var(--bg); border: 1px solid var(--border-light); border-radius: 4px; padding: 8px; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ---- Quest map ---- */
-#quest-canvas-container { flex: 1; position: relative; overflow: hidden; background: #0a0a0a; user-select: none; -webkit-user-select: none; cursor: default; touch-action: none; overscroll-behavior: contain; }
+#quest-canvas-container { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #0a0a0a; user-select: none; -webkit-user-select: none; cursor: default; touch-action: none; overscroll-behavior: contain; }
+#tab-quests { min-height: 0; }
+.quest-items-export-bar { display: flex; justify-content: flex-end; padding: 5px 8px; flex-shrink: 0; border-top: 1px solid var(--border-light); background: var(--panel-bg); }
+.quest-items-export-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 24px; padding: 0; border: 1px solid var(--border-light); border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
+.quest-items-export-btn:hover { color: var(--green); border-color: var(--green); background: rgba(var(--accent-rgb), 0.1); }
+.quest-items-export-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.quest-items-export-btn .svg-icon { width: 16px; height: 16px; }
 #quest-canvas-container.panning { cursor: grabbing; }
 #quest-canvas-container.linking { cursor: crosshair; }
 #btn-zoom-in, #btn-zoom-out, #btn-zoom-reset, #btn-zoom-fit { min-width: 38px; min-height: 38px; font-size: 16px; }
