@@ -14,7 +14,7 @@ Thanks to:
 - Exporting and Importing .mrpacks
 - Adding mods from search aswell as from system
 - Addons, just a collection of common mods in a modpack
-- Comparability with modpack utility tools like YSNS and others (partial)
+- Compatability with modpack utility tools like YSNS and others (partial)
 ### Technical
 - Adding recipes
 - Reskinned items
